@@ -42,7 +42,7 @@
                     <strong>
                         {% set total = order.get('total_amount') %}
                         {% if total is not none %}
-                            {{ "{:,.0f}".format(total|float) }}
+                            {{ "{:,.0f}".format(total|int) }}
                             {{ store.currency_label }}
                         {% else %}
                             —
@@ -78,7 +78,7 @@
                             <strong>
                                 {% set subtotal = item.get('subtotal') %}
                                 {% if subtotal is not none %}
-                                    {{ "{:,.0f}".format(subtotal|float) }}
+                                    {{ "{:,.0f}".format(subtotal|int) }}
                                     {{ store.currency_label }}
                                 {% else %}
                                     —
