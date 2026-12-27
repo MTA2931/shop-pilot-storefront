@@ -221,6 +221,11 @@ def test_login_redirect_rejects_backslash_host_confusion():
 
 
 def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch):
+    monkeypatch.setenv("BANK_NAME", "بانک آزمایشی")
+    monkeypatch.setenv("BANK_ACCOUNT_HOLDER", "فروشگاه نمونه")
+    monkeypatch.setenv("BANK_CARD_NUMBER", "6037-0000-0000-0000")
+    monkeypatch.setenv("BANK_IBAN", "IR000000000000000000000000")
+    monkeypatch.setenv("PAYMENT_INSTRUCTIONS", "مبلغ را دقیق واریز کنید.")
     from io import BytesIO
 
     from app.routes import shop as shop_routes
