@@ -9,7 +9,6 @@ from flask import (
     flash,
     abort,
 )
-from werkzeug.utils import secure_filename
 
 from app.services.api_client import (
     get_api_client,
@@ -133,7 +132,7 @@ def add_to_cart():
 
     if not customer:
         return redirect(
-            url_for("auth.login", next=request.referrer or url_for("shop.cart"))
+            url_for("auth.login", next=url_for("shop.cart"))
         )
 
     product_id = request.form.get("product_id", type=int)
@@ -141,11 +140,11 @@ def add_to_cart():
 
     if not product_id or product_id <= 0:
         flash("محصول انتخاب‌شده معتبر نیست.", "danger")
-        return redirect(request.referrer or url_for("shop.cart"))
+        return redirect(url_for("shop.cart"))
 
     if not quantity or quantity <= 0:
         flash("تعداد محصول باید حداقل یک عدد باشد.", "danger")
-        return redirect(request.referrer or url_for("shop.cart"))
+        return redirect(url_for("shop.cart"))
 
     try:
         get_api_client().post(
@@ -400,7 +399,7 @@ def order_receipt(order_number):
             abort(404)
 
         flash(exc.message, "danger")
-        return redirect(url_for("account.orders"))
+        return redirect(url_for("account.orders", customer_id=session.get("customer", {}).get("id")))
 
 
 @shop_bp.post("/orders/<string:order_number>/receipt")
