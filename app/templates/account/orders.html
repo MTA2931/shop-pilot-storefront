@@ -71,7 +71,7 @@
 
                                 <strong>
                                     {% if total is not none %}
-                                        {{ "{:,.0f}".format(total|float) }}
+                                        {{ "{:,.0f}".format(total|int) }}
                                         {{ store.currency_label }}
                                     {% else %}
                                         —
