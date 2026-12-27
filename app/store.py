@@ -22,6 +22,11 @@ class StoreSettings:
     text_color: str
     currency: str
     currency_label: str
+    bank_name: str
+    bank_account_holder: str
+    bank_card_number: str
+    bank_iban: str
+    payment_instructions: str
 
 
 def get_store_settings() -> StoreSettings:
@@ -41,4 +46,9 @@ def get_store_settings() -> StoreSettings:
         text_color=_color("STORE_TEXT_COLOR", "#242925"),
         currency=os.getenv("STORE_CURRENCY", "TOMAN").strip().upper(),
         currency_label=os.getenv("STORE_CURRENCY_LABEL", "تومان").strip(),
+        bank_name=os.getenv("BANK_NAME", "").strip(),
+        bank_account_holder=os.getenv("BANK_ACCOUNT_HOLDER", "").strip(),
+        bank_card_number=os.getenv("BANK_CARD_NUMBER", "").strip(),
+        bank_iban=os.getenv("BANK_IBAN", "").strip(),
+        payment_instructions=os.getenv("PAYMENT_INSTRUCTIONS", "").strip(),
     )
