@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}سبد خرید | {{ store.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+    <div class="section-heading"><div><span class="eyebrow">SHOPPING CART</span><h1>سبد خرید</h1><p>محصولات انتخاب‌شده برای سفارش شما</p></div></div>
+    {% if items %}
+    <div class="shop-layout">
+        <div class="shop-items">
+            {% for item in items %}
+            <article class="shop-item">
+                <div class="shop-item-info"><h3>{{ item.product_name }}</h3><p class="muted">قیمت واحد: {{ "{:,.0f}".format(item.unit_price|int) }} تومان</p>{% if not item.available %}<span class="shop-status shop-status-danger">ناموجود</span>{% endif %}</div>
+                <div class="shop-item-actions">
+                    <form method="post" action="{{ url_for('shop.update_cart_item', product_id=item.product_id) }}" class="shop-quantity-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="sr-only" for="quantity-{{ item.product_id }}">تعداد</label>
+                        <input id="quantity-{{ item.product_id }}" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="100000" required>
+                        <button class="button button-ghost button-small" type="submit">اعمال</button>
+                    </form>
+                    <form method="post" action="{{ url_for('shop.remove_cart_item', product_id=item.product_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-danger-ghost button-small" type="submit">حذف</button></form>
+                </div>
+                <strong class="shop-item-subtotal">{{ "{:,.0f}".format(item.subtotal|int) }} تومان</strong>
+            </article>
+            {% endfor %}
+        </div>
+        <aside class="shop-summary"><h2>خلاصه سبد خرید</h2>
+            <div class="shop-summary-row"><span>تعداد اقلام</span><strong>{{ summary.items_count|default(items|length) }}</strong></div>
+            <div class="shop-summary-row"><span>تعداد کل</span><strong>{{ summary.total_quantity|default(0) }}</strong></div>
+            <div class="shop-summary-total"><span>مبلغ کل</span><strong>{{ "{:,.0f}".format(summary.total_amount|default(0)|int) }} تومان</strong></div>
+            <a class="button button-primary button-wide" href="{{ url_for('shop.checkout') }}">ادامه و ثبت سفارش</a>
+            <form method="post" action="{{ url_for('shop.clear_cart') }}" class="shop-clear-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button button-ghost button-wide" type="submit">خالی‌کردن سبد خرید</button></form>
+        </aside>
+    </div>
+    {% else %}
+    <div class="empty-state"><h2>سبد خرید شما خالی است</h2><p>هنوز محصولی به سبد خرید اضافه نکرده‌اید.</p><a class="button button-primary" href="{{ url_for('main.products') }}">مشاهده محصولات</a></div>
+    {% endif %}
+</div></section>
+{% endblock %}
