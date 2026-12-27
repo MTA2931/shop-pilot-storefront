@@ -218,7 +218,7 @@ def update_cart_item(product_id):
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
 
     return redirect(url_for("shop.cart"))
 
@@ -245,7 +245,7 @@ def remove_cart_item(product_id):
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
 
     return redirect(url_for("shop.cart"))
 
@@ -272,7 +272,7 @@ def clear_cart():
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
 
     return redirect(url_for("shop.cart"))
 
@@ -314,7 +314,7 @@ def checkout():
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
         return redirect(url_for("shop.cart"))
 
 
@@ -381,7 +381,7 @@ def submit_checkout():
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
         return redirect(url_for("shop.checkout"))
 
 
@@ -421,7 +421,7 @@ def order_receipt(order_number):
         if exc.status_code == 404:
             abort(404)
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
         return redirect(url_for("account.orders", customer_id=session.get("customer", {}).get("id")))
 
 
@@ -457,7 +457,7 @@ def upload_receipt(order_number):
     if receipt.mimetype not in allowed_mimes:
         flash(
             "فرمت تصویر باید JPEG، PNG یا WEBP باشد.",
-            "danger",
+            "error",
         )
         return redirect(
             url_for(
@@ -470,7 +470,7 @@ def upload_receipt(order_number):
     content = receipt.stream.read(5 * 1024 * 1024 + 1)
 
     if len(content) > 5 * 1024 * 1024:
-        flash("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.", "danger")
+        flash("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.", "error")
         return redirect(url_for("shop.order_receipt", order_number=order_number))
 
     signatures = {
@@ -483,7 +483,7 @@ def upload_receipt(order_number):
         ),
     }
     if not signatures.get(receipt.mimetype, False):
-        flash("محتوای فایل با فرمت تصویر انتخاب‌شده مطابقت ندارد.", "danger")
+        flash("محتوای فایل با فرمت تصویر انتخاب‌شده مطابقت ندارد.", "error")
         return redirect(url_for("shop.order_receipt", order_number=order_number))
 
     receipt.stream.seek(0)
@@ -506,7 +506,7 @@ def upload_receipt(order_number):
             session.clear()
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
 
     return redirect(
         url_for(
