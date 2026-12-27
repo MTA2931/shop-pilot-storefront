@@ -130,4 +130,4 @@ def test_add_to_cart_requires_login_and_uses_safe_return_url(client):
         },
     )
     assert response.status_code == 302
-    assert response.headers["Location"].startswith("/login?next=%2Fcart")
+    assert response.headers["Location"].startswith("/login?next=/cart")
