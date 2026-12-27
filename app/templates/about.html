@@ -1,7 +1,7 @@
 
 {% extends "base.html" %}
 
-{% block title %}درباره ما | ShopPilot{% endblock %}
+{% block title %}درباره ما | {{ store.name }}{% endblock %}
 
 {% block content %}
 
@@ -10,7 +10,7 @@
         <span class="eyebrow">درباره فروشگاه</span>
         <h1>خرید بهتر، تجربه بهتر.</h1>
         <p>
-            این فروشگاه با استفاده از زیرساخت ShopPilot
+            {{ store.name }} با استفاده از زیرساخت ShopPilot
             مدیریت می‌شود.
         </p>
     </div>
@@ -22,7 +22,7 @@
         <div>
             <h2>درباره ما</h2>
             <p>
-                هدف ما فراهم کردن تجربه‌ای ساده، قابل اعتماد و
+                {{ store.description }} هدف ما فراهم کردن تجربه‌ای ساده، قابل اعتماد و
                 راحت برای خرید آنلاین است.
             </p>
         </div>
