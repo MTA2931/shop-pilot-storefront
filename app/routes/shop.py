@@ -405,6 +405,9 @@ def order_receipt(order_number):
 
         order = get_response_data(response)
 
+        if not order:
+            abort(404)
+
         return render_template(
             "shop/order_receipt.html",
             order=order,
