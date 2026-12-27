@@ -1,123 +1,42 @@
-
 {% extends "base.html" %}
-
-{% block title %}محصولات | ShopPilot{% endblock %}
-
+{% block title %}محصولات | {{ store.name }}{% endblock %}
+{% block meta_description %}محصولات فروشگاه {{ store.name }} را جست‌وجو و بررسی کنید.{% endblock %}
 {% block content %}
-
-<section class="page-hero">
-    <div class="container">
-        <span class="eyebrow">فروشگاه</span>
-        <h1>محصولات</h1>
-        <p>محصول مورد نظرت را جست‌وجو کن.</p>
-    </div>
-</section>
-
-<section class="section">
-    <div class="container">
-
-        <form method="GET"
-              action="{{ url_for('main.products') }}"
-              class="search-form">
-
-            <input
-                type="search"
-                name="search"
-                value="{{ search_query }}"
-                placeholder="نام محصول را وارد کن..."
-                aria-label="جست‌وجوی محصول"
-            >
-
-            <button type="submit" class="button button-primary">
-                جست‌وجو
-            </button>
-
-        </form>
-
-        {% if not backend_available %}
-
-            <div class="empty-state">
-                <h3>خطا در دریافت محصولات</h3>
-                <p>ارتباط با سرور برقرار نشد. لطفاً بعداً دوباره تلاش کن.</p>
-            </div>
-
-        {% elif products %}
-
-            <div class="product-grid">
-                {% for product in products %}
-                    {% set product_id = product.get('id') %}
-                    {% set product_name = product.get('name') or product.get('product_name') or 'محصول' %}
-                    {% set product_image = product.get('image_url') or product.get('image') %}
-                    {% set product_price = product.get('price') %}
-
-                    <article class="product-card">
-
-                        <a href="{{ url_for('main.product_detail', product_id=product_id) }}"
-                           class="product-image">
-
-                            {% if product_image %}
-                                <img src="{{ product_image }}"
-                                     alt="{{ product_name }}"
-                                     loading="lazy">
-                            {% else %}
-                                <div class="image-placeholder">
-                                    <span>S</span>
-                                </div>
-                            {% endif %}
-
-                        </a>
-
-                        <div class="product-info">
-                            <h3>
-                                <a href="{{ url_for('main.product_detail', product_id=product_id) }}">
-                                    {{ product_name }}
-                                </a>
-                            </h3>
-
-                            {% if product_price is not none %}
-                                <p class="product-price">
-                                    {{ "{:,.0f}".format(product_price|float) }}
-                                    <small>تومان</small>
-                                </p>
-                            {% endif %}
-                        </div>
-
-                    </article>
-                {% endfor %}
-            </div>
-
-            {% set total_pages = pagination.get('total_pages') or pagination.get('pages') %}
-
-            {% if total_pages and total_pages > 1 %}
-                <nav class="pagination" aria-label="صفحه‌بندی محصولات">
-
-                    {% if page > 1 %}
-                        <a href="{{ url_for('main.products', page=page-1, search=search_query) }}">
-                            قبلی
-                        </a>
-                    {% endif %}
-
-                    <span>صفحه {{ page }} از {{ total_pages }}</span>
-
-                    {% if page < total_pages %}
-                        <a href="{{ url_for('main.products', page=page+1, search=search_query) }}">
-                            بعدی
-                        </a>
-                    {% endif %}
-
-                </nav>
-            {% endif %}
-
-        {% else %}
-
-            <div class="empty-state">
-                <h3>محصولی پیدا نشد</h3>
-                <p>عبارت جست‌وجو را تغییر بده یا بعداً دوباره مراجعه کن.</p>
-            </div>
-
+<section class="page-hero"><div class="container"><span class="eyebrow">فروشگاه</span><h1>محصولات</h1><p>محصول موردنظرت را پیدا کن و جزئیاتش را ببین.</p></div></section>
+<section class="section"><div class="container">
+    <form method="get" action="{{ url_for('main.products') }}" class="search-form">
+        <input type="search" name="search" value="{{ search_query }}" placeholder="نام یا توضیحات محصول..." aria-label="جست‌وجوی محصول">
+        <input type="text" name="category" value="{{ category }}" placeholder="دسته‌بندی (اختیاری)" aria-label="دسته‌بندی">
+        <button type="submit" class="button button-primary">جست‌وجو</button>
+    </form>
+    {% if not backend_available %}
+        <div class="empty-state"><h3>خطا در دریافت محصولات</h3><p>ارتباط با سرور برقرار نشد. لطفاً بعداً دوباره تلاش کن.</p></div>
+    {% elif products %}
+        <div class="product-grid">
+        {% for product in products %}
+            {% set pid = product.get('id') %}
+            {% set pname = product.get('name') or 'محصول' %}
+            <article class="product-card">
+                <a href="{{ url_for('main.product_detail', product_id=pid) }}" class="product-image"><div class="image-placeholder"><span>S</span></div></a>
+                <div class="product-info">
+                    <h3><a href="{{ url_for('main.product_detail', product_id=pid) }}">{{ pname }}</a></h3>
+                    {% if product.get('category') %}<p class="muted product-category">{{ product.category }}</p>{% endif %}
+                    <p class="product-price">{{ "{:,.0f}".format(product.get('price', 0)|int) }} <small>تومان</small></p>
+                    {% if product.get('available') %}<span class="shop-status shop-status-success">موجود</span>{% else %}<span class="shop-status shop-status-danger">ناموجود</span>{% endif %}
+                </div>
+            </article>
+        {% endfor %}
+        </div>
+        {% set total_pages = pagination.get('pages', 0) %}
+        {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="صفحه‌بندی محصولات">
+            {% if pagination.get('has_prev') %}<a href="{{ url_for('main.products', page=page-1, search=search_query, category=category) }}">قبلی</a>{% endif %}
+            <span>صفحه {{ pagination.get('page', page) }} از {{ total_pages }}</span>
+            {% if pagination.get('has_next') %}<a href="{{ url_for('main.products', page=page+1, search=search_query, category=category) }}">بعدی</a>{% endif %}
+        </nav>
         {% endif %}
-
-    </div>
-</section>
-
+    {% else %}
+        <div class="empty-state"><h3>محصولی پیدا نشد</h3><p>عبارت جست‌وجو را تغییر بده یا فیلتر دسته‌بندی را پاک کن.</p></div>
+    {% endif %}
+</div></section>
 {% endblock %}
