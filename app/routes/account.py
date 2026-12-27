@@ -283,44 +283,16 @@ def order_detail(customer_id, order_number):
         if redirect_response:
             return redirect_response
 
-        response = get_api_client().get(
-            f"/customer/orders/{order_number}",
-            customer_token=get_customer_token(),
+        # Website order details and payment receipts share one canonical page.
+        return redirect(
+            url_for("shop.order_receipt", order_number=order_number)
         )
 
-        order = get_response_data(response)
-
-        if not order:
-            abort(404)
-
-        return render_template(
-            "account/order_detail.html",
-            customer=customer,
-            order=order,
-        )
-
-    except BackendAPIError as exc:
-        if exc.status_code == 401:
-            session.clear()
-
-            flash(
-                "نشست شما منقضی شده است. دوباره وارد شوید.",
-                "error",
-            )
-
-            return redirect(url_for("auth.login"))
-
-        if exc.status_code == 404:
-            abort(404)
-
+    except BackendAPIError:
         flash(
-            "دریافت جزئیات سفارش با خطا مواجه شد.",
+            "در حال حاضر امکان دریافت سفارش‌ها وجود ندارد.",
             "error",
         )
-
         return redirect(
-            url_for(
-                "account.orders",
-                customer_id=customer_id,
-            )
+            url_for("account.orders", customer_id=customer_id)
         )
