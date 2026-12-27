@@ -131,3 +131,42 @@ def test_add_to_cart_requires_login_and_uses_safe_return_url(client):
     )
     assert response.status_code == 302
     assert response.headers["Location"].startswith("/login?next=/cart")
+
+
+def test_order_receipt_shows_configured_bank_transfer_details(client, app, monkeypatch):
+    monkeypatch.setenv("BANK_NAME", "بانک آزمایشی")
+    monkeypatch.setenv("BANK_ACCOUNT_HOLDER", "فروشگاه نمونه")
+    monkeypatch.setenv("BANK_CARD_NUMBER", "6037-0000-0000-0000")
+    monkeypatch.setenv("BANK_IBAN", "IR000000000000000000000000")
+    monkeypatch.setenv("PAYMENT_INSTRUCTIONS", "مبلغ را دقیق واریز کنید.")
+
+    class OrderAPI:
+        def get(self, endpoint, *, customer_token=None, params=None):
+            if endpoint == "/customer/auth/me":
+                return {"success": True, "data": {"account": {"customer": {"id": 4, "full_name": "مشتری", "phone": "09120000000"}}}}
+            if endpoint == "/customer/orders/ORD-TEST":
+                return {"success": True, "data": {
+                    "order_number": "ORD-TEST",
+                    "items": [{"product_name": "محصول تست", "quantity": 1, "subtotal": 125000}],
+                    "total_amount": 125000,
+                    "payment_status": "awaiting_receipt",
+                    "payment_deadline": "2026-12-27 21:00",
+                    "status": "pending",
+                    "status_label": "در انتظار پرداخت",
+                    "created_at": "2026-12-27",
+                }}
+            raise AssertionError(f"Unexpected endpoint: {endpoint}")
+
+    import app.routes.shop as shop_routes
+    monkeypatch.setattr(shop_routes, "get_api_client", lambda: OrderAPI())
+
+    with client.session_transaction() as sess:
+        sess["customer_access_token"] = "test-customer-token"
+        sess["customer"] = {"id": 4, "full_name": "مشتری", "phone": "09120000000"}
+
+    response = client.get("/orders/ORD-TEST")
+    assert response.status_code == 200
+    assert "بانک آزمایشی".encode() in response.data
+    assert "6037-0000-0000-0000".encode() in response.data
+    assert "IR000000000000000000000000".encode() in response.data
+    assert "مبلغ را دقیق واریز کنید.".encode() in response.data
