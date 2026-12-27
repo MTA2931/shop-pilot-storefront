@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}سفارش {{ order.order_number }} | {{ store.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+    <div class="section-heading"><div><span class="eyebrow">ORDER DETAILS</span><h1>سفارش {{ order.order_number }}</h1><p>وضعیت سفارش و پرداخت</p></div></div>
+    <div class="shop-layout">
+        <main class="shop-items">
+            <section class="shop-panel"><h2>اقلام سفارش</h2>
+                {% for item in order.items %}<div class="shop-summary-product"><div><strong>{{ item.product_name or 'محصول' }}</strong><small>تعداد: {{ item.quantity }}</small></div><strong>{{ "{:,.0f}".format(item.subtotal|int) }} تومان</strong></div>{% endfor %}
+                <div class="shop-summary-total"><span>مبلغ کل</span><strong>{{ "{:,.0f}".format(order.total_amount|int) }} تومان</strong></div>
+            </section>
+            <section class="shop-panel"><h2>وضعیت پرداخت</h2>
+                {% if order.payment_status == "awaiting_receipt" %}
+                    <span class="shop-status shop-status-warning">در انتظار ارسال رسید</span><p>پس از کارت‌به‌کارت، تصویر رسید را بارگذاری کنید.</p>
+                    {% if order.payment_deadline %}<p class="muted">مهلت پرداخت: {{ order.payment_deadline }}</p>{% endif %}
+                    <form method="post" enctype="multipart/form-data" action="{{ url_for('shop.upload_receipt', order_number=order.order_number) }}" class="shop-upload-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="receipt">تصویر رسید پرداخت</label><input id="receipt" type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required><small class="muted">JPEG، PNG یا WEBP؛ حداکثر ۵ مگابایت</small><button class="button button-primary" type="submit">ارسال رسید</button></form>
+                {% elif order.payment_status == "submitted" %}
+                    <span class="shop-status shop-status-warning">رسید ارسال شده</span><p>رسید شما دریافت شده و در انتظار بررسی مدیر فروشگاه است. تا زمان تأیید مدیر، پرداخت نهایی محسوب نمی‌شود.</p>
+                {% elif order.payment_status == "rejected" %}
+                    <span class="shop-status shop-status-danger">رسید رد شده</span><p>رسید پرداخت تأیید نشده است. تصویر صحیح را دوباره ارسال کنید.</p>
+                    <form method="post" enctype="multipart/form-data" action="{{ url_for('shop.upload_receipt', order_number=order.order_number) }}" class="shop-upload-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="receipt">تصویر جدید رسید</label><input id="receipt" type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required><button class="button button-primary" type="submit">ارسال مجدد رسید</button></form>
+                {% elif order.payment_status == "paid" %}
+                    <span class="shop-status shop-status-success">پرداخت تأیید شده</span><p>پرداخت این سفارش توسط مدیر فروشگاه تأیید شده است.</p>
+                {% elif order.payment_status == "expired" %}
+                    <span class="shop-status shop-status-danger">مهلت پرداخت پایان یافته</span><p>مهلت پرداخت این سفارش به پایان رسیده است.</p>
+                {% else %}<span class="shop-status">{{ order.payment_status }}</span>{% endif %}
+            </section>
+        </main>
+        <aside class="shop-summary"><h2>اطلاعات سفارش</h2>
+            <div class="shop-summary-row"><span>شماره سفارش</span><strong>{{ order.order_number }}</strong></div>
+            <div class="shop-summary-row"><span>وضعیت</span><strong>{{ order.status_label or order.status }}</strong></div>
+            <div class="shop-summary-row"><span>تاریخ ثبت</span><strong>{{ order.created_at }}</strong></div>
+            <a class="button button-ghost button-wide" href="{{ url_for('account.orders', customer_id=session.get('customer', {}).get('id')) }}">سفارش‌های من</a>
+        </aside>
+    </div>
+</div></section>
+{% endblock %}
