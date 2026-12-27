@@ -49,6 +49,8 @@ def is_safe_redirect(target):
         and not parsed.netloc
         and target.startswith("/")
         and not target.startswith("//")
+        and "\\" not in target
+        and not any(ord(char) < 32 for char in target)
     )
 
 
