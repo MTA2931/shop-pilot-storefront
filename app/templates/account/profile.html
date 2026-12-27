@@ -1,0 +1,107 @@
+
+{% extends "base.html" %}
+
+{% block title %}حساب کاربری | {{ store.name }}{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container account-layout">
+
+        <aside class="account-sidebar">
+            <div class="account-user">
+                <div class="account-avatar">
+                    {{ (customer.full_name or 'م')[0] }}
+                </div>
+
+                <strong>{{ customer.full_name }}</strong>
+                <span>{{ customer.phone }}</span>
+            </div>
+
+            <nav class="account-nav">
+                <a class="active"
+                   href="{{ url_for('account.profile', customer_id=customer.id) }}">
+                    پروفایل من
+                </a>
+
+                <a href="{{ url_for('account.orders', customer_id=customer.id) }}">
+                    سفارش‌های من
+                </a>
+            </nav>
+        </aside>
+
+        <div class="account-main">
+            <div class="account-page-heading">
+                <span class="eyebrow">حساب کاربری</span>
+                <h1>اطلاعات شخصی</h1>
+                <p>اطلاعات حساب خود را مدیریت کن.</p>
+            </div>
+
+            <div class="account-panel">
+                <form method="POST"
+                      action="{{ url_for('account.update_profile', customer_id=customer.id) }}"
+                      class="auth-form">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <div class="form-group">
+                        <label for="full_name">
+                            نام و نام خانوادگی
+                        </label>
+
+                        <input
+                            type="text"
+                            id="full_name"
+                            name="full_name"
+                            value="{{ customer.full_name or '' }}"
+                            maxlength="120"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">
+                            شماره موبایل
+                        </label>
+
+                        <input
+                            type="tel"
+                            id="phone"
+                            value="{{ customer.phone or '' }}"
+                            disabled
+                        >
+
+                        <small class="field-help">
+                            تغییر شماره موبایل فعلاً پشتیبانی نمی‌شود.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="address">
+                            آدرس تحویل سفارش
+                        </label>
+
+                        <textarea
+                            id="address"
+                            name="address"
+                            rows="4"
+                            maxlength="500"
+                            placeholder="آدرس کامل خود را وارد کن..."
+                        >{{ customer.address or '' }}</textarea>
+                    </div>
+
+                    <button type="submit"
+                            class="button button-primary">
+                        ذخیره تغییرات
+                    </button>
+
+                </form>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

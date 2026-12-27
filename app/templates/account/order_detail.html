@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block title %}جزئیات سفارش | {{ store.name }}{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container">
+
+        <a class="text-link"
+           href="{{ url_for('account.orders', customer_id=customer.id) }}">
+            ← بازگشت به سفارش‌ها
+        </a>
+
+        <div class="account-page-heading">
+            <span class="eyebrow">جزئیات سفارش</span>
+            <h1>{{ order.get('order_number') or 'سفارش' }}</h1>
+        </div>
+
+        <div class="account-panel order-detail-panel">
+
+            <div class="order-detail-grid">
+
+                <div>
+                    <span class="order-label">وضعیت سفارش</span>
+                    <strong>{{ order.get('status') or '—' }}</strong>
+                </div>
+
+                <div>
+                    <span class="order-label">وضعیت پرداخت</span>
+                    <strong>{{ order.get('payment_status') or '—' }}</strong>
+                </div>
+
+                <div>
+                    <span class="order-label">تاریخ ثبت</span>
+                    <strong>{{ order.get('created_at') or '—' }}</strong>
+                </div>
+
+                <div>
+                    <span class="order-label">مبلغ نهایی</span>
+                    <strong>
+                        {% set total = order.get('total_amount') %}
+                        {% if total is not none %}
+                            {{ "{:,.0f}".format(total|float) }}
+                            {{ store.currency_label }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="divider-line"></div>
+
+            <h2>اقلام سفارش</h2>
+
+            {% set items = order.get('items') or [] %}
+
+            {% if items %}
+
+                <div class="order-items">
+
+                    {% for item in items %}
+
+                        <div class="order-item">
+                            <div>
+                                <strong>
+                                    {{ item.get('product_name') or item.get('name') or 'محصول' }}
+                                </strong>
+
+                                <span>
+                                    تعداد: {{ item.get('quantity', 0) }}
+                                </span>
+                            </div>
+
+                            <strong>
+                                {% set subtotal = item.get('subtotal') %}
+                                {% if subtotal is not none %}
+                                    {{ "{:,.0f}".format(subtotal|float) }}
+                                    {{ store.currency_label }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </strong>
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p class="muted">
+                    اطلاعات اقلام سفارش در دسترس نیست.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}

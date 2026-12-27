@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#171a18">
+    <meta name="description" content="{% block meta_description %}فروشگاه آنلاین{% endblock %}">
+
+    <title>{% block title %}فروشگاه{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --color-green: {{ store.primary_color }};
+            --color-bg: {{ store.background_color }};
+            --color-text: {{ store.text_color }};
+        }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    {% include "partials/header.html" %}
+
+    <main id="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container container">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "partials/footer.html" %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"
+            defer></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

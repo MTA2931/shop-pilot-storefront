@@ -1,0 +1,81 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if product %}{{ product.get('name') or product.get('product_name') or 'جزئیات محصول' }}{% else %}محصول{% endif %}
+    | ShopPilot
+{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container">
+
+        {% if not product %}
+
+            <div class="empty-state">
+                <h2>امکان دریافت اطلاعات محصول وجود ندارد</h2>
+                <a href="{{ url_for('main.products') }}"
+                   class="button button-primary">
+                    بازگشت به محصولات
+                </a>
+            </div>
+
+        {% else %}
+
+            {% set product_name = product.get('name') or product.get('product_name') or 'محصول' %}
+            {% set product_image = product.get('image_url') or product.get('image') %}
+            {% set product_price = product.get('price') %}
+            {% set product_description = product.get('description') %}
+
+            <div class="product-detail">
+
+                <div class="product-detail-image">
+                    {% if product_image %}
+                        <img src="{{ product_image }}" alt="{{ product_name }}">
+                    {% else %}
+                        <div class="image-placeholder">
+                            <span>S</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="product-detail-content">
+
+                    <span class="eyebrow">جزئیات محصول</span>
+
+                    <h1>{{ product_name }}</h1>
+
+                    {% if product_description %}
+                        <p class="product-description">
+                            {{ product_description }}
+                        </p>
+                    {% endif %}
+
+                    {% if product_price is not none %}
+                        <div class="detail-price">
+                            {{ "{:,.0f}".format(product_price|float) }}
+                            <small>تومان</small>
+                        </div>
+                    {% endif %}
+
+                    <p class="muted">
+                        برای خرید این محصول، ابتدا حساب کاربری خود را
+                        ایجاد یا وارد کنید.
+                    </p>
+
+                    <a href="{{ url_for('main.products') }}"
+                       class="button button-primary">
+                        بازگشت به محصولات
+                    </a>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,137 @@
+
+{% extends "base.html" %}
+
+{% block title %}سفارش‌های من | {{ store.name }}{% endblock %}
+
+{% block content %}
+
+<section class="section">
+    <div class="container">
+
+        <div class="account-page-heading">
+            <span class="eyebrow">حساب کاربری</span>
+            <h1>سفارش‌های من</h1>
+            <p>تاریخچه سفارش‌هایی که از این فروشگاه ثبت کرده‌ای.</p>
+        </div>
+
+        <div class="account-tabs">
+            <a href="{{ url_for('account.profile', customer_id=customer.id) }}">
+                پروفایل
+            </a>
+
+            <a class="active"
+               href="{{ url_for('account.orders', customer_id=customer.id) }}">
+                سفارش‌ها
+            </a>
+        </div>
+
+        {% if orders %}
+
+            <div class="orders-list">
+
+                {% for order in orders %}
+
+                    {% set order_number = order.get('order_number') %}
+                    {% set status = order.get('status') or 'نامشخص' %}
+                    {% set created_at = order.get('created_at') %}
+                    {% set total = order.get('total_amount') %}
+
+                    <article class="order-card">
+
+                        <div class="order-card-main">
+
+                            <div>
+                                <span class="order-label">
+                                    شماره سفارش
+                                </span>
+
+                                <strong>{{ order_number or '—' }}</strong>
+                            </div>
+
+                            <div>
+                                <span class="order-label">
+                                    وضعیت
+                                </span>
+
+                                <strong>{{ status }}</strong>
+                            </div>
+
+                            <div>
+                                <span class="order-label">
+                                    تاریخ ثبت
+                                </span>
+
+                                <strong>{{ created_at or '—' }}</strong>
+                            </div>
+
+                            <div>
+                                <span class="order-label">
+                                    مبلغ
+                                </span>
+
+                                <strong>
+                                    {% if total is not none %}
+                                        {{ "{:,.0f}".format(total|float) }}
+                                        {{ store.currency_label }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        <a class="button button-outline button-small"
+                           href="{{ url_for('account.order_detail', customer_id=customer.id, order_number=order_number) }}">
+                            مشاهده جزئیات
+                        </a>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+            {% set current_page = pagination.get('page', 1) %}
+            {% set total_pages = pagination.get('pages', 1) %}
+
+            {% if total_pages > 1 %}
+                <nav class="pagination">
+
+                    {% if pagination.get('has_prev') %}
+                        <a href="{{ url_for('account.orders', customer_id=customer.id, page=current_page-1) }}">
+                            قبلی
+                        </a>
+                    {% endif %}
+
+                    <span>
+                        صفحه {{ current_page }} از {{ total_pages }}
+                    </span>
+
+                    {% if pagination.get('has_next') %}
+                        <a href="{{ url_for('account.orders', customer_id=customer.id, page=current_page+1) }}">
+                            بعدی
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
+
+        {% else %}
+
+            <div class="empty-state">
+                <h2>هنوز سفارشی ثبت نکرده‌ای</h2>
+                <p>بعد از ثبت سفارش، تاریخچه آن را از این قسمت می‌توانی ببینی.</p>
+
+                <a href="{{ url_for('main.products') }}"
+                   class="button button-primary">
+                    مشاهده محصولات
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+</section>
+
+{% endblock %}
