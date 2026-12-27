@@ -1173,3 +1173,7 @@ img {
 .payment-details>div strong{overflow-wrap:anywhere;text-align:left}
 .payment-details p{margin:0;color:var(--color-muted);font-size:12px;line-height:2}
 @media(max-width:600px){.payment-details{padding:14px}.payment-details>div{align-items:flex-start;flex-direction:column;gap:3px}.payment-details>div strong{text-align:right}}
+
+.flash-success{background:#e8f1e9;color:#355b3d}
+.flash-error,.flash-danger{background:#f8e9e7;color:#8f4038}
+.flash-warning{background:#f8f0df;color:#80602b}
