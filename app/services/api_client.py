@@ -32,13 +32,6 @@ class APIClient:
             "REQUEST_TIMEOUT"
         ]
 
-        self.session = requests.Session()
-
-        self.session.headers.update({
-            "Accept": "application/json",
-            "Authorization": f"Bearer {self.api_token}",
-        })
-
     def _request(
         self,
         method: str,
@@ -58,16 +51,51 @@ class APIClient:
             headers["X-Customer-Access-Token"] = customer_token
 
         try:
-            response = self.session.request(
-                method=method,
-                url=url,
-                headers=headers,
-                params=params,
-                json=json,
-                files=files,
-                data=data,
-                timeout=self.timeout,
-            )
+            # One short-lived HTTP session per API operation. Never follow
+            # redirects: the backend must not redirect bearer/customer tokens
+            # to another host or silently turn API calls into HTML responses.
+            with requests.Session() as http_session:
+                http_session.headers.update({
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {self.api_token}",
+                })
+                response = http_session.request(
+                    method=method,
+                    url=url,
+                    headers=headers,
+                    params=params,
+                    json=json,
+                    files=files,
+                    data=data,
+                    timeout=self.timeout,
+                    allow_redirects=False,
+                )
+
+                if response.status_code == 204:
+                    return None
+
+                try:
+                    result = response.json()
+                except ValueError:
+                    result = response.text
+
+                if not 200 <= response.status_code < 300:
+                    message = "درخواست به سرور با خطا مواجه شد."
+
+                    if isinstance(result, dict):
+                        message = (
+                            result.get("message")
+                            or result.get("error")
+                            or message
+                        )
+
+                    raise BackendAPIError(
+                        message=message,
+                        status_code=response.status_code,
+                        details=result,
+                    )
+
+                return result
 
         except requests.Timeout as exc:
             raise BackendAPIError(
@@ -83,33 +111,6 @@ class APIClient:
             raise BackendAPIError(
                 "خطا در ارتباط با سرور فروشگاه."
             ) from exc
-
-        if response.status_code == 204:
-            return None
-
-        try:
-            result = response.json()
-
-        except ValueError:
-            result = response.text
-
-        if not response.ok:
-            message = "درخواست به سرور با خطا مواجه شد."
-
-            if isinstance(result, dict):
-                message = (
-                    result.get("message")
-                    or result.get("error")
-                    or message
-                )
-
-            raise BackendAPIError(
-                message=message,
-                status_code=response.status_code,
-                details=result,
-            )
-
-        return result
 
     def get(
         self,
