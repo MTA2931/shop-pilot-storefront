@@ -8,10 +8,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
+def env_bool(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "")
 
-    DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    DEBUG = env_bool("FLASK_DEBUG", False)
 
     SHOP_API_BASE_URL = os.getenv(
         "SHOP_API_BASE_URL",
@@ -22,10 +28,39 @@ class Config:
 
     REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "10"))
 
-    SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = (
-        os.getenv("COOKIE_SECURE", "false").lower() == "true"
+    # Session security
+    SESSION_TYPE = os.getenv("SESSION_TYPE", "filesystem")
+    SESSION_FILE_DIR = os.getenv(
+        "SESSION_FILE_DIR",
+        str(BASE_DIR / "instance" / "sessions"),
     )
+    SESSION_PERMANENT = True
+    SESSION_USE_SIGNER = True
+    SESSION_KEY_PREFIX = "shoppilot:"
+    PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 7
 
+    SESSION_COOKIE_NAME = "shoppilot_session"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SECURE = env_bool(
+        "COOKIE_SECURE",
+        not env_bool("FLASK_DEBUG", False),
+    )
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_PATH = "/"
+
+    # CSRF
+    WTF_CSRF_ENABLED = True
+    WTF_CSRF_TIME_LIMIT = 60 * 60 * 2
+
+    # Rate limiting
+    RATELIMIT_STORAGE_URI = os.getenv(
+        "RATELIMIT_STORAGE_URI",
+        "memory://",
+    )
+    RATELIMIT_HEADERS_ENABLED = True
+
+    # Uploads
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+
+    # Optional Redis session backend
+    REDIS_URL = os.getenv("REDIS_URL", "")
