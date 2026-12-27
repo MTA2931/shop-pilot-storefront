@@ -72,7 +72,14 @@ def safe_local_return(value, fallback):
     if not value:
         return fallback
     parsed = urlsplit(value)
-    if parsed.scheme or parsed.netloc or not value.startswith("/") or value.startswith("//"):
+    if (
+        parsed.scheme
+        or parsed.netloc
+        or not value.startswith("/")
+        or value.startswith("//")
+        or "\\" in value
+        or any(ord(char) < 32 for char in value)
+    ):
         return fallback
     return value
 
@@ -456,17 +463,25 @@ def upload_receipt(order_number):
             )
         )
 
-    # Read at most 5 MB + 1 byte to enforce the upload limit.
+    # Read at most 5 MB + 1 byte and verify the actual file signature.
     content = receipt.stream.read(5 * 1024 * 1024 + 1)
 
     if len(content) > 5 * 1024 * 1024:
         flash("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.", "danger")
-        return redirect(
-            url_for(
-                "shop.order_receipt",
-                order_number=order_number,
-            )
-        )
+        return redirect(url_for("shop.order_receipt", order_number=order_number))
+
+    signatures = {
+        "image/jpeg": content.startswith(bytes.fromhex("FFD8FF")),
+        "image/png": content.startswith(bytes.fromhex("89504E470D0A1A0A")),
+        "image/webp": (
+            len(content) >= 12
+            and content[:4] == b"RIFF"
+            and content[8:12] == b"WEBP"
+        ),
+    }
+    if not signatures.get(receipt.mimetype, False):
+        flash("محتوای فایل با فرمت تصویر انتخاب‌شده مطابقت ندارد.", "danger")
+        return redirect(url_for("shop.order_receipt", order_number=order_number))
 
     receipt.stream.seek(0)
 
