@@ -6,7 +6,7 @@
     <div class="shop-layout">
         <main class="shop-items">
             <section class="shop-panel"><h2>اقلام سفارش</h2>
-                {% for item in order.items %}<div class="shop-summary-product"><div><strong>{{ item.product_name or 'محصول' }}</strong><small>تعداد: {{ item.quantity }}</small></div><strong>{{ "{:,.0f}".format(item.subtotal|int) }} تومان</strong></div>{% endfor %}
+                {% for item in order['items'] %}<div class="shop-summary-product"><div><strong>{{ item.product_name or 'محصول' }}</strong><small>تعداد: {{ item.quantity }}</small></div><strong>{{ "{:,.0f}".format(item.subtotal|int) }} تومان</strong></div>{% endfor %}
                 <div class="shop-summary-total"><span>مبلغ کل</span><strong>{{ "{:,.0f}".format(order.total_amount|int) }} تومان</strong></div>
             </section>
             <section class="shop-panel"><h2>وضعیت پرداخت</h2>
