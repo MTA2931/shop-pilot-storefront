@@ -61,11 +61,35 @@ def get_safe_next_url():
     return url_for("main.home")
 
 
+def redirect_if_authenticated():
+    token = get_customer_access_token()
+    if not token:
+        return None
+
+    try:
+        get_api_client().get(
+            "/customer/auth/me",
+            customer_token=token,
+        )
+        return redirect(url_for("main.home"))
+    except BackendAPIError as exc:
+        if exc.status_code == 401:
+            session.clear()
+            return None
+
+        flash(
+            "در حال حاضر امکان بررسی نشست قبلی وجود ندارد. دوباره تلاش کنید.",
+            "error",
+        )
+        return None
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 @limiter.limit("10 per minute", methods=["POST"])
 def login():
-    if get_customer_access_token():
-        return redirect(url_for("main.home"))
+    existing_session_redirect = redirect_if_authenticated()
+    if existing_session_redirect:
+        return existing_session_redirect
 
     if request.method == "POST":
         phone = request.form.get("phone", "").strip()
@@ -138,8 +162,9 @@ def login():
 @auth_bp.route("/register", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])
 def register():
-    if get_customer_access_token():
-        return redirect(url_for("main.home"))
+    existing_session_redirect = redirect_if_authenticated()
+    if existing_session_redirect:
+        return existing_session_redirect
 
     if request.method == "POST":
         full_name = request.form.get(
