@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 from flask import (
+    current_app,
     Blueprint,
     flash,
     redirect,
@@ -52,7 +53,7 @@ def is_safe_redirect(target):
 
 
 def get_safe_next_url():
-    target = request.args.get("next", "")
+    target = request.form.get("next") or request.args.get("next", "")
 
     if is_safe_redirect(target):
         return target
@@ -100,7 +101,8 @@ def login():
 
                 return render_template("auth/login.html")
 
-            # Prevent session fixation.
+            # Rotate the server-side session identifier before authentication.
+            current_app.session_interface.regenerate(session)
             session.clear()
 
             # Customer token stays in server-side session.
@@ -219,6 +221,7 @@ def register():
 
                 return render_template("auth/register.html")
 
+            current_app.session_interface.regenerate(session)
             session.clear()
 
             session["customer_access_token"] = access_token
