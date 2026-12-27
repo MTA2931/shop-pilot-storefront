@@ -118,3 +118,16 @@ def test_about_page_renders_store_identity(client):
     response = client.get("/about")
     assert response.status_code == 200
     assert "ShopPilot".encode() in response.data
+
+
+def test_add_to_cart_requires_login_and_uses_safe_return_url(client):
+    response = client.post(
+        "/cart/items",
+        data={
+            "product_id": "7",
+            "quantity": "1",
+            "return_to": "https://evil.example/steal",
+        },
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"].startswith("/login?next=%2Fcart")
