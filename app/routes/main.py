@@ -89,9 +89,8 @@ def home():
 
 @main_bp.get("/products")
 def products():
-    search_query = request.args.get(
-        "search", ""
-    ).strip()[:100]
+    search_query = request.args.get("search", "").strip()[:100]
+    category = request.args.get("category", "").strip()[:80]
 
     page = request.args.get(
         "page", 1, type=int
@@ -108,6 +107,7 @@ def products():
                 "page": page,
                 "per_page": per_page,
                 "search": search_query,
+                "category": category,
             },
         )
 
@@ -115,14 +115,13 @@ def products():
 
         product_list = extract_products(response)
 
-        pagination = (
-            payload if isinstance(payload, dict) else {}
-        )
+        pagination = payload.get("pagination", {}) if isinstance(payload, dict) else {}
 
         return render_template(
             "products.html",
             products=product_list,
             search_query=search_query,
+            category=category,
             page=page,
             pagination=pagination,
             backend_available=True,
@@ -137,6 +136,7 @@ def products():
             "products.html",
             products=[],
             search_query=search_query,
+            category=category,
             page=page,
             pagination={},
             backend_available=False,
