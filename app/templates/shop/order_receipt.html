@@ -11,7 +11,20 @@
             </section>
             <section class="shop-panel"><h2>وضعیت پرداخت</h2>
                 {% if order.payment_status == "awaiting_receipt" %}
-                    <span class="shop-status shop-status-warning">در انتظار ارسال رسید</span><p>پس از کارت‌به‌کارت، تصویر رسید را بارگذاری کنید.</p>
+                    <span class="shop-status shop-status-warning">در انتظار ارسال رسید</span>
+                    <p>برای تکمیل سفارش، مبلغ را به حساب فروشگاه واریز و سپس تصویر رسید را ارسال کنید.</p>
+                    {% if store.bank_name or store.bank_account_holder or store.bank_card_number or store.bank_iban or store.payment_instructions %}
+                    <div class="payment-details">
+                        <h3>اطلاعات واریز</h3>
+                        {% if store.bank_name %}<div><span>بانک</span><strong>{{ store.bank_name }}</strong></div>{% endif %}
+                        {% if store.bank_account_holder %}<div><span>صاحب حساب</span><strong>{{ store.bank_account_holder }}</strong></div>{% endif %}
+                        {% if store.bank_card_number %}<div><span>شماره کارت</span><strong dir="ltr">{{ store.bank_card_number }}</strong></div>{% endif %}
+                        {% if store.bank_iban %}<div><span>شماره شبا</span><strong dir="ltr">{{ store.bank_iban }}</strong></div>{% endif %}
+                        {% if store.payment_instructions %}<p>{{ store.payment_instructions }}</p>{% endif %}
+                    </div>
+                    {% else %}
+                    <p class="shop-notice">اطلاعات حساب فروشگاه هنوز تنظیم نشده است. لطفاً برای دریافت اطلاعات پرداخت با فروشگاه تماس بگیرید.</p>
+                    {% endif %}
                     {% if order.payment_deadline %}<p class="muted">مهلت پرداخت: {{ order.payment_deadline }}</p>{% endif %}
                     <form method="post" enctype="multipart/form-data" action="{{ url_for('shop.upload_receipt', order_number=order.order_number) }}" class="shop-upload-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="receipt">تصویر رسید پرداخت</label><input id="receipt" type="file" name="receipt" accept="image/jpeg,image/png,image/webp" required><small class="muted">JPEG، PNG یا WEBP؛ حداکثر ۵ مگابایت</small><button class="button button-primary" type="submit">ارسال رسید</button></form>
                 {% elif order.payment_status == "submitted" %}
