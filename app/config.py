@@ -35,7 +35,6 @@ class Config:
         str(BASE_DIR / "instance" / "sessions"),
     )
     SESSION_PERMANENT = True
-    SESSION_USE_SIGNER = True
     SESSION_KEY_PREFIX = "shoppilot:"
     CUSTOMER_SESSION_LIFETIME = int(os.getenv("CUSTOMER_SESSION_LIFETIME", "3600"))
     PERMANENT_SESSION_LIFETIME = CUSTOMER_SESSION_LIFETIME
