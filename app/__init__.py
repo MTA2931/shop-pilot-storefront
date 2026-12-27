@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from flask import Flask, jsonify
+from cachelib import FileSystemCache
 from redis import Redis
 
 from app.config import Config
@@ -27,7 +28,13 @@ def create_app(config_class=Config):
             raise RuntimeError("REDIS_URL is required for Redis sessions.")
         app.config["SESSION_REDIS"] = Redis.from_url(redis_url)
     else:
-        Path(app.config["SESSION_FILE_DIR"]).mkdir(parents=True, exist_ok=True)
+        session_directory = Path(app.config["SESSION_FILE_DIR"])
+        session_directory.mkdir(parents=True, exist_ok=True)
+        app.config["SESSION_TYPE"] = "cachelib"
+        app.config["SESSION_CACHELIB"] = FileSystemCache(
+            str(session_directory),
+            threshold=1000,
+        )
 
     server_session.init_app(app)
     csrf.init_app(app)
