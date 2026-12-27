@@ -60,7 +60,7 @@ class Config:
     RATELIMIT_HEADERS_ENABLED = True
 
     # Uploads
-    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024  # Multipart overhead; backend limits the file itself to 5 MB.
 
     # Optional Redis session backend
     REDIS_URL = os.getenv("REDIS_URL", "")
