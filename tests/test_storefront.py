@@ -218,3 +218,128 @@ def test_login_redirect_rejects_backslash_host_confusion():
     assert not is_safe_redirect("//evil.example/path")
     assert not is_safe_redirect("https://evil.example/path")
     assert is_safe_redirect("/c/12/orders")
+
+
+def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch):
+    from io import BytesIO
+
+    from app.routes import shop as shop_routes
+
+    state = {"cart_quantity": 1, "receipt_uploaded": False}
+
+    customer = {
+        "id": 21,
+        "full_name": "مشتری آزمایشی",
+        "phone": "09120000000",
+    }
+
+    def envelope(data):
+        return {"success": True, "data": data}
+
+    class FlowAPI:
+        def get(self, endpoint, *, customer_token=None, params=None):
+            if endpoint == "/customer/auth/me":
+                return envelope({"account": {"customer": customer, "phone": customer["phone"]}})
+            if endpoint == "/customer/cart":
+                items = [] if state.get("checked_out") else [{
+                    "product_id": 7,
+                    "product_name": "محصول آزمایشی",
+                    "quantity": state["cart_quantity"],
+                    "unit_price": 125000,
+                    "subtotal": 125000 * state["cart_quantity"],
+                    "available": True,
+                }]
+                return envelope({
+                    "items": items,
+                    "summary": {
+                        "items_count": len(items),
+                        "total_quantity": sum(item["quantity"] for item in items),
+                        "total_amount": sum(item["subtotal"] for item in items),
+                    },
+                })
+            if endpoint == "/customer/me":
+                return envelope({"id": 21, "full_name": customer["full_name"], "phone": customer["phone"], "address": "تهران، خیابان نمونه"})
+            if endpoint == "/customer/orders/ORD-2026-001":
+                return envelope({
+                    "order_number": "ORD-2026-001",
+                    "items": [{
+                        "product_name": "محصول آزمایشی",
+                        "quantity": 1,
+                        "subtotal": 125000,
+                    }],
+                    "total_amount": 125000,
+                    "payment_status": "submitted" if state["receipt_uploaded"] else "awaiting_receipt",
+                    "payment_deadline": "2026-12-27T18:00:00",
+                    "status": "pending",
+                    "status_label": "در انتظار بررسی پرداخت",
+                    "created_at": "2026-12-27",
+                })
+            raise AssertionError(f"Unexpected GET endpoint: {endpoint}")
+
+        def post(self, endpoint, *, customer_token=None, json=None, data=None):
+            if endpoint == "/customer/cart/items":
+                assert json == {"product_id": 7, "quantity": 1}
+                state["cart_quantity"] = 1
+                return envelope({})
+            if endpoint == "/customer/checkout":
+                assert json["delivery_address"] == "تهران، خیابان نمونه"
+                state["checked_out"] = True
+                return envelope({"order_number": "ORD-2026-001"})
+            raise AssertionError(f"Unexpected POST endpoint: {endpoint}")
+
+        def patch(self, endpoint, *, customer_token=None, json=None):
+            raise AssertionError(f"Unexpected PATCH endpoint: {endpoint}")
+
+        def delete(self, endpoint, *, customer_token=None):
+            raise AssertionError(f"Unexpected DELETE endpoint: {endpoint}")
+
+        def upload(self, endpoint, *, customer_token, file, field_name="receipt"):
+            assert endpoint == "/customer/orders/ORD-2026-001/receipt"
+            assert field_name == "receipt"
+            assert file.mimetype == "image/png"
+            state["receipt_uploaded"] = True
+            return envelope({"order_number": "ORD-2026-001", "payment_status": "submitted"})
+
+    monkeypatch.setattr(shop_routes, "get_api_client", lambda: FlowAPI())
+
+    with client.session_transaction() as sess:
+        sess["customer_access_token"] = "server-side-customer-token"
+        sess["customer"] = customer
+
+    cart_response = client.get("/cart")
+    assert cart_response.status_code == 200
+    assert "محصول آزمایشی".encode() in cart_response.data
+
+    add_response = client.post(
+        "/cart/items",
+        data={"product_id": "7", "quantity": "1", "return_to": "/cart"},
+    )
+    assert add_response.status_code == 302
+    assert add_response.headers["Location"].endswith("/cart")
+
+    checkout_page = client.get("/checkout")
+    assert checkout_page.status_code == 200
+    assert "تهران، خیابان نمونه".encode() in checkout_page.data
+
+    checkout_response = client.post(
+        "/checkout",
+        data={"delivery_address": "تهران، خیابان نمونه", "description": "تماس پیش از ارسال"},
+    )
+    assert checkout_response.status_code == 302
+    assert checkout_response.headers["Location"].endswith("/orders/ORD-2026-001")
+
+    order_page = client.get("/orders/ORD-2026-001")
+    assert order_page.status_code == 200
+    assert "اطلاعات واریز".encode() in order_page.data
+
+    receipt_response = client.post(
+        "/orders/ORD-2026-001/receipt",
+        data={"receipt": (BytesIO(bytes.fromhex("89504E470D0A1A0A") + b"test-png-content"), "receipt.png", "image/png")},
+        content_type="multipart/form-data",
+    )
+    assert receipt_response.status_code == 302
+    assert state["receipt_uploaded"] is True
+
+    submitted_page = client.get("/orders/ORD-2026-001")
+    assert submitted_page.status_code == 200
+    assert "در انتظار بررسی مدیر فروشگاه".encode() in submitted_page.data
