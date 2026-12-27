@@ -170,3 +170,51 @@ def test_order_receipt_shows_configured_bank_transfer_details(client, app, monke
     assert "6037-0000-0000-0000".encode() in response.data
     assert "IR000000000000000000000000".encode() in response.data
     assert "مبلغ را دقیق واریز کنید.".encode() in response.data
+
+
+def test_api_client_does_not_follow_backend_redirects(app, monkeypatch):
+    from app.services import api_client
+
+    captured = {}
+
+    class RedirectResponse:
+        status_code = 302
+        ok = True
+        text = "Found"
+
+        def json(self):
+            return {}
+
+    class FakeHTTPSession:
+        def __init__(self):
+            self.headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def request(self, **kwargs):
+            captured.update(kwargs)
+            return RedirectResponse()
+
+    monkeypatch.setattr(api_client.requests, "Session", FakeHTTPSession)
+
+    with app.app_context():
+        client = api_client.APIClient()
+        with pytest.raises(api_client.BackendAPIError) as error:
+            client.get("/customer/auth/me", customer_token="private-customer-token")
+
+    assert error.value.status_code == 302
+    assert captured["allow_redirects"] is False
+    assert captured["headers"]["X-Customer-Access-Token"] == "private-customer-token"
+
+
+def test_login_redirect_rejects_backslash_host_confusion():
+    from app.routes.auth import is_safe_redirect
+
+    assert not is_safe_redirect("/\\\\evil.example/path")
+    assert not is_safe_redirect("//evil.example/path")
+    assert not is_safe_redirect("https://evil.example/path")
+    assert is_safe_redirect("/c/12/orders")
