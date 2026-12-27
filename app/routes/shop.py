@@ -1,5 +1,6 @@
 
-from urllib.parse import urlsplit
+import re
+from urllib.parse import quote, urlsplit
 
 from flask import (
     Blueprint,
@@ -19,6 +20,20 @@ from app.services.api_client import (
 
 
 shop_bp = Blueprint("shop", __name__)
+
+
+_ORDER_NUMBER_PATTERN = re.compile(r"^#[0-9]{1,31}$")
+
+
+def normalize_order_number(value):
+    if not isinstance(value, str) or not _ORDER_NUMBER_PATTERN.fullmatch(value):
+        abort(404)
+    return value
+
+
+def order_api_endpoint(order_number, suffix=""):
+    safe_number = quote(normalize_order_number(order_number), safe="")
+    return f"/customer/orders/{safe_number}{suffix}"
 
 
 def get_customer_token():
@@ -399,7 +414,7 @@ def order_receipt(order_number):
 
     try:
         response = get_api_client().get(
-            f"/customer/orders/{order_number}",
+            order_api_endpoint(order_number),
             customer_token=get_customer_token(),
         )
 
@@ -490,7 +505,7 @@ def upload_receipt(order_number):
 
     try:
         get_api_client().upload(
-            f"/customer/orders/{order_number}/receipt",
+            order_api_endpoint(order_number, "/receipt"),
             customer_token=get_customer_token(),
             file=receipt,
             field_name="receipt",
