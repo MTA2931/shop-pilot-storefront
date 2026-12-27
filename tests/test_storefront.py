@@ -144,9 +144,9 @@ def test_order_receipt_shows_configured_bank_transfer_details(client, app, monke
         def get(self, endpoint, *, customer_token=None, params=None):
             if endpoint == "/customer/auth/me":
                 return {"success": True, "data": {"account": {"customer": {"id": 4, "full_name": "مشتری", "phone": "09120000000"}}}}
-            if endpoint == "/customer/orders/ORD-TEST":
+            if endpoint == "/customer/orders/%231001":
                 return {"success": True, "data": {
-                    "order_number": "ORD-TEST",
+                    "order_number": "#1001",
                     "items": [{"product_name": "محصول تست", "quantity": 1, "subtotal": 125000}],
                     "total_amount": 125000,
                     "payment_status": "awaiting_receipt",
@@ -164,7 +164,7 @@ def test_order_receipt_shows_configured_bank_transfer_details(client, app, monke
         sess["customer_access_token"] = "test-customer-token"
         sess["customer"] = {"id": 4, "full_name": "مشتری", "phone": "09120000000"}
 
-    response = client.get("/orders/ORD-TEST")
+    response = client.get("/orders/%231001")
     assert response.status_code == 200
     assert "بانک آزمایشی".encode() in response.data
     assert "6037-0000-0000-0000".encode() in response.data
@@ -259,9 +259,9 @@ def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch)
                 })
             if endpoint == "/customer/me":
                 return envelope({"id": 21, "full_name": customer["full_name"], "phone": customer["phone"], "address": "تهران، خیابان نمونه"})
-            if endpoint == "/customer/orders/ORD-2026-001":
+            if endpoint == "/customer/orders/%231001":
                 return envelope({
-                    "order_number": "ORD-2026-001",
+                    "order_number": "#1001",
                     "items": [{
                         "product_name": "محصول آزمایشی",
                         "quantity": 1,
@@ -284,7 +284,7 @@ def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch)
             if endpoint == "/customer/checkout":
                 assert json["delivery_address"] == "تهران، خیابان نمونه"
                 state["checked_out"] = True
-                return envelope({"order_number": "ORD-2026-001"})
+                return envelope({"order_number": "#1001"})
             raise AssertionError(f"Unexpected POST endpoint: {endpoint}")
 
         def patch(self, endpoint, *, customer_token=None, json=None):
@@ -294,11 +294,11 @@ def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch)
             raise AssertionError(f"Unexpected DELETE endpoint: {endpoint}")
 
         def upload(self, endpoint, *, customer_token, file, field_name="receipt"):
-            assert endpoint == "/customer/orders/ORD-2026-001/receipt"
+            assert endpoint == "/customer/orders/%231001/receipt"
             assert field_name == "receipt"
             assert file.mimetype == "image/png"
             state["receipt_uploaded"] = True
-            return envelope({"order_number": "ORD-2026-001", "payment_status": "submitted"})
+            return envelope({"order_number": "#1001", "payment_status": "submitted"})
 
     monkeypatch.setattr(shop_routes, "get_api_client", lambda: FlowAPI())
 
@@ -326,20 +326,20 @@ def test_customer_cart_checkout_and_receipt_submission_flow(client, monkeypatch)
         data={"delivery_address": "تهران، خیابان نمونه", "description": "تماس پیش از ارسال"},
     )
     assert checkout_response.status_code == 302
-    assert checkout_response.headers["Location"].endswith("/orders/ORD-2026-001")
+    assert checkout_response.headers["Location"].endswith("/orders/%231001")
 
-    order_page = client.get("/orders/ORD-2026-001")
+    order_page = client.get("/orders/%231001")
     assert order_page.status_code == 200
     assert "اطلاعات واریز".encode() in order_page.data
 
     receipt_response = client.post(
-        "/orders/ORD-2026-001/receipt",
+        "/orders/%231001/receipt",
         data={"receipt": (BytesIO(bytes.fromhex("89504E470D0A1A0A") + b"test-png-content"), "receipt.png", "image/png")},
         content_type="multipart/form-data",
     )
     assert receipt_response.status_code == 302
     assert state["receipt_uploaded"] is True
 
-    submitted_page = client.get("/orders/ORD-2026-001")
+    submitted_page = client.get("/orders/%231001")
     assert submitted_page.status_code == 200
     assert "در انتظار بررسی مدیر فروشگاه".encode() in submitted_page.data
