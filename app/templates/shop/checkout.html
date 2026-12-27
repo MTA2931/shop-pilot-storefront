@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}ثبت سفارش | {{ store.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+    <div class="section-heading"><div><span class="eyebrow">CHECKOUT</span><h1>ثبت سفارش</h1><p>اطلاعات تحویل سفارش را تکمیل کنید.</p></div></div>
+    <div class="shop-layout">
+        <form method="post" action="{{ url_for('shop.submit_checkout') }}" class="shop-form-panel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="shop-form-group"><label for="delivery_address">آدرس کامل تحویل</label><textarea id="delivery_address" name="delivery_address" rows="5" maxlength="2000" required placeholder="استان، شهر، خیابان، پلاک و واحد">{{ profile.address or '' }}</textarea></div>
+            <div class="shop-form-group"><label for="description">توضیحات سفارش <span class="muted">(اختیاری)</span></label><textarea id="description" name="description" rows="3" maxlength="1000" placeholder="توضیحات تکمیلی سفارش..."></textarea></div>
+            <div class="shop-notice">پس از ثبت سفارش، اطلاعات پرداخت و امکان ارسال تصویر رسید در صفحه سفارش نمایش داده می‌شود. ثبت سفارش به معنی تأیید پرداخت نیست.</div>
+            <button type="submit" class="button button-primary button-wide">ثبت نهایی سفارش</button>
+        </form>
+        <aside class="shop-summary"><h2>سفارش شما</h2>
+            {% for item in items %}<div class="shop-summary-product"><div><strong>{{ item.product_name }}</strong><small>تعداد: {{ item.quantity }}</small></div><strong>{{ "{:,.0f}".format(item.subtotal|int) }} تومان</strong></div>{% endfor %}
+            <div class="shop-summary-total"><span>مبلغ کل</span><strong>{{ "{:,.0f}".format(summary.total_amount|default(0)|int) }} تومان</strong></div>
+        </aside>
+    </div>
+</div></section>
+{% endblock %}
