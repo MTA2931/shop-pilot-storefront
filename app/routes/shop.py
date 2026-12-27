@@ -110,9 +110,9 @@ def handle_api_error(exc, default_message):
 
     if exc.status_code == 404:
         flash("اطلاعات موردنظر پیدا نشد.", "warning")
-        return redirect(url_for("shop.cart"))
+        return redirect(url_for("main.products"))
 
-    flash(exc.message or default_message, "danger")
+    flash(exc.message or default_message, "error")
     return None
 
 
@@ -159,11 +159,11 @@ def add_to_cart():
     quantity = request.form.get("quantity", default=1, type=int)
 
     if not product_id or product_id <= 0:
-        flash("محصول انتخاب‌شده معتبر نیست.", "danger")
+        flash("محصول انتخاب‌شده معتبر نیست.", "error")
         return redirect(return_to)
 
     if not quantity or quantity <= 0:
-        flash("تعداد محصول باید حداقل یک عدد باشد.", "danger")
+        flash("تعداد محصول باید حداقل یک عدد باشد.", "error")
         return redirect(return_to)
 
     try:
@@ -184,7 +184,7 @@ def add_to_cart():
             flash("لطفاً دوباره وارد حساب خود شوید.", "warning")
             return redirect(url_for("auth.login"))
 
-        flash(exc.message, "danger")
+        flash(exc.message, "error")
 
     return redirect(return_to)
 
@@ -201,7 +201,7 @@ def update_cart_item(product_id):
     quantity = request.form.get("quantity", type=int)
 
     if not quantity or quantity <= 0:
-        flash("تعداد محصول معتبر نیست.", "danger")
+        flash("تعداد محصول معتبر نیست.", "error")
         return redirect(url_for("shop.cart"))
 
     try:
@@ -336,15 +336,15 @@ def submit_checkout():
     ).strip()
 
     if not delivery_address:
-        flash("وارد کردن آدرس ارسال الزامی است.", "danger")
+        flash("وارد کردن آدرس ارسال الزامی است.", "error")
         return redirect(url_for("shop.checkout"))
 
     if len(delivery_address) > 2000:
-        flash("آدرس واردشده بیش از حد طولانی است.", "danger")
+        flash("آدرس واردشده بیش از حد طولانی است.", "error")
         return redirect(url_for("shop.checkout"))
 
     if len(description) > 1000:
-        flash("توضیحات سفارش نباید بیشتر از ۱۰۰۰ کاراکتر باشد.", "danger")
+        flash("توضیحات سفارش نباید بیشتر از ۱۰۰۰ کاراکتر باشد.", "error")
         return redirect(url_for("shop.checkout"))
 
     try:
@@ -437,7 +437,7 @@ def upload_receipt(order_number):
     receipt = request.files.get("receipt")
 
     if not receipt or not receipt.filename:
-        flash("لطفاً تصویر رسید پرداخت را انتخاب کنید.", "danger")
+        flash("لطفاً تصویر رسید پرداخت را انتخاب کنید.", "error")
         return redirect(
             url_for(
                 "shop.order_receipt",
