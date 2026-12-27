@@ -1,71 +1,46 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>ShopPilot Storefront</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            background: #171a18;
-            color: #f8f5ef;
-            font-family: Tahoma, sans-serif;
-        }
-
-        main {
-            text-align: center;
-            padding: 32px;
-        }
-
-        h1 {
-            font-size: 30px;
-            margin-bottom: 12px;
-        }
-
-        p {
-            color: #a9afa9;
-            line-height: 1.9;
-        }
-
-        .status {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 20px;
-            padding: 10px 16px;
-            border: 1px solid #354c3c;
-            border-radius: 8px;
-            color: #a9d2b2;
-            font-size: 13px;
-        }
-
-        .dot {
-            width: 8px;
-            height: 8px;
-            background: #70b987;
-            border-radius: 50%;
-        }
-    </style>
-</head>
-
-<body>
-    <main>
-        <h1>ShopPilot</h1>
-        <p>زیرساخت فروشگاه اینترنتی با موفقیت راه‌اندازی شد.</p>
-
-        <div class="status">
-            <span class="dot"></span>
-            Storefront is running
+{% extends "base.html" %}
+{% block title %}{{ store.name }} | {{ store.tagline }}{% endblock %}
+{% block meta_description %}{{ store.description }}{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-content">
+            <span class="eyebrow">به فروشگاه ما خوش آمدید</span>
+            <h1>{{ store.tagline }}</h1>
+            <p>{{ store.description }}</p>
+            <div class="hero-actions">
+                <a class="button button-primary" href="{{ url_for('main.products') }}">مشاهده محصولات</a>
+                <a class="button button-outline" href="{{ url_for('main.about') }}">درباره فروشگاه</a>
+            </div>
         </div>
-    </main>
-</body>
-</html>
+        <div class="hero-visual" aria-hidden="true">
+            <div class="hero-decoration decoration-one"></div><div class="hero-decoration decoration-two"></div>
+            <div class="hero-card"><div class="hero-card-top"><span>{{ store.name }}</span><span class="status-dot"></span></div><div class="hero-card-symbol">S</div><div class="hero-card-bottom"><span>خرید آسان</span><span>ShopPilot</span></div></div>
+        </div>
+    </div>
+</section>
+<section class="section">
+    <div class="container">
+        <div class="section-heading"><div><span class="eyebrow">منتخب فروشگاه</span><h2>محصولات تازه</h2><p>برای دیدن جزئیات و ثبت سفارش، محصول موردنظرت را انتخاب کن.</p></div><a class="text-link" href="{{ url_for('main.products') }}">مشاهده همه محصولات ←</a></div>
+        {% if not backend_available %}
+            <div class="empty-state"><h3>در حال حاضر دریافت محصولات ممکن نیست</h3><p>لطفاً کمی بعد دوباره تلاش کنید.</p></div>
+        {% elif products %}
+            <div class="product-grid">
+                {% for product in products %}
+                    {% set pid = product.get('id') %}
+                    {% set pname = product.get('name') or 'محصول' %}
+                    <article class="product-card">
+                        <a class="product-image" href="{{ url_for('main.product_detail', product_id=pid) }}"><div class="image-placeholder"><span>S</span></div></a>
+                        <div class="product-info"><h3><a href="{{ url_for('main.product_detail', product_id=pid) }}">{{ pname }}</a></h3>
+                            <p class="product-price">{{ "{:,.0f}".format(product.get('price', 0)|int) }} <small>تومان</small></p>
+                            {% if product.get('available') %}<span class="shop-status shop-status-success">موجود</span>{% else %}<span class="shop-status shop-status-danger">ناموجود</span>{% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state"><h3>هنوز محصولی برای نمایش وجود ندارد</h3><p>به‌زودی محصولات این فروشگاه در این بخش قرار می‌گیرند.</p></div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
