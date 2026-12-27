@@ -1,4 +1,6 @@
 
+from urllib.parse import urlsplit
+
 from flask import (
     Blueprint,
     render_template,
@@ -66,6 +68,15 @@ def require_customer():
         raise
 
 
+def safe_local_return(value, fallback):
+    if not value:
+        return fallback
+    parsed = urlsplit(value)
+    if parsed.scheme or parsed.netloc or not value.startswith("/") or value.startswith("//"):
+        return fallback
+    return value
+
+
 def customer_login_required():
     customer = require_customer()
 
@@ -128,23 +139,25 @@ def cart():
 
 @shop_bp.post("/cart/items")
 def add_to_cart():
+    return_to = safe_local_return(
+        request.form.get("return_to"),
+        url_for("shop.cart"),
+    )
     customer = customer_login_required()
 
     if not customer:
-        return redirect(
-            url_for("auth.login", next=url_for("shop.cart"))
-        )
+        return redirect(url_for("auth.login", next=return_to))
 
     product_id = request.form.get("product_id", type=int)
     quantity = request.form.get("quantity", default=1, type=int)
 
     if not product_id or product_id <= 0:
         flash("محصول انتخاب‌شده معتبر نیست.", "danger")
-        return redirect(url_for("shop.cart"))
+        return redirect(return_to)
 
     if not quantity or quantity <= 0:
         flash("تعداد محصول باید حداقل یک عدد باشد.", "danger")
-        return redirect(url_for("shop.cart"))
+        return redirect(return_to)
 
     try:
         get_api_client().post(
@@ -166,7 +179,7 @@ def add_to_cart():
 
         flash(exc.message, "danger")
 
-    return redirect(request.referrer or url_for("shop.cart"))
+    return redirect(return_to)
 
 
 @shop_bp.post("/cart/items/<int:product_id>")
