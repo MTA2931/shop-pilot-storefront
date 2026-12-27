@@ -4,12 +4,12 @@
 
         <div>
             <a href="{{ url_for('main.home') }}" class="brand footer-brand">
-                <span class="brand-mark">S</span>
-                <span class="brand-name">ShopPilot</span>
+                {% if store.logo_url %}<img src="{{ store.logo_url }}" alt="{{ store.name }}" class="brand-logo">{% else %}<span class="brand-mark">S</span>{% endif %}
+                <span class="brand-name">{{ store.name }}</span>
             </a>
 
             <p class="footer-description">
-                تجربه‌ای ساده و مطمئن برای خرید آنلاین.
+                {{ store.description }}
             </p>
         </div>
 
